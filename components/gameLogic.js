@@ -56,7 +56,34 @@ export function osloDateKey(date = new Date()) {
 
 // Build the deterministic shared grid for a given puzzle day.
 export function dailyGrid(dateKey = osloDateKey()) {
-  return genGrid(mulberry32(hashStr(dateKey)));
+  return genGrid(mulberry32(hashStr(dateKey)), dailyBonusWords(dateKey));
+}
+
+export const BONUS_WORDS_PER_DAY = 3;
+
+// Bonus words short enough to fit on the board, normalised for placement.
+function eligibleBonusWords() {
+  return BONUS_WORDS
+    .map(w => w.replace(/\s/g, "").toUpperCase())
+    .filter(w => w.length <= COLS);
+}
+
+// The bonus words for a given puzzle day. The list is shuffled once per cycle
+// and each day takes the next slice, so a word does not come back until the
+// whole list has been used (a cycle is list length / 3 days).
+export function dailyBonusWords(dateKey = osloDateKey()) {
+  const words = eligibleBonusWords();
+  const daysPerCycle = Math.floor(words.length / BONUS_WORDS_PER_DAY);
+  if (daysPerCycle === 0) return words;
+
+  const [y, m, d] = dateKey.split("-").map(Number);
+  const dayNumber = Math.floor(Date.UTC(y, m - 1, d) / 86_400_000);
+  const cycle = Math.floor(dayNumber / daysPerCycle);
+  const dayInCycle = dayNumber % daysPerCycle;
+
+  shuffle(words, mulberry32(hashStr(`bonus-cycle-${cycle}`)));
+  const start = dayInCycle * BONUS_WORDS_PER_DAY;
+  return words.slice(start, start + BONUS_WORDS_PER_DAY);
 }
 
 export function shuffle(array, rng = Math.random) {
@@ -66,23 +93,23 @@ export function shuffle(array, rng = Math.random) {
   }
 }
 
-export function genGrid(rng = Math.random) {
+export function genGrid(rng = Math.random, bonusWords = null) {
   const grid = new Array(TOTAL).fill(null);
   const protectedIndices = new Set();
 
-  // Step 0: Inject up to 3 random bonus words
-  const eligibleWords = BONUS_WORDS.filter(w => w.replace(/\s/g, "").length <= COLS);
-  const selectedWords = [];
-  
-  if (eligibleWords.length > 0) {
+  // Step 0: Inject up to 3 bonus words - the given ones, or random picks
+  const eligibleWords = eligibleBonusWords();
+  const selectedWords = bonusWords ? [...bonusWords] : [];
+
+  if (!bonusWords && eligibleWords.length > 0) {
     const indices = new Set();
-    const maxSelect = Math.min(3, eligibleWords.length);
+    const maxSelect = Math.min(BONUS_WORDS_PER_DAY, eligibleWords.length);
     let indexSafety = 0;
     while (indices.size < maxSelect && indexSafety < 100) {
       indexSafety++;
       indices.add(Math.floor(rng() * eligibleWords.length));
     }
-    indices.forEach(idx => selectedWords.push(eligibleWords[idx].replace(/\s/g, "").toUpperCase()));
+    indices.forEach(idx => selectedWords.push(eligibleWords[idx]));
   }
 
   shuffle(selectedWords, rng);

@@ -4,6 +4,8 @@ import {
   adj,
   genGrid,
   dailyGrid,
+  dailyBonusWords,
+  BONUS_WORDS_PER_DAY,
   calculateBonus,
   scoreWord,
   lengthBonus,
@@ -61,6 +63,23 @@ describe('WordGame Logic Engine', () => {
       const b = dailyGrid('2026-06-07');
       expect(a1).toEqual(a2); // same day -> identical shared board
       expect(a1).not.toEqual(b); // new day -> new board
+    });
+
+    it('dailyBonusWords does not repeat a word within a cycle', () => {
+      const daysPerCycle = Math.floor(BONUS_WORDS.length / BONUS_WORDS_PER_DAY);
+      const cycleStart = Math.ceil(Date.UTC(2027, 0, 1) / 86_400_000 / daysPerCycle) * daysPerCycle;
+      const seen = new Set();
+      for (let i = 0; i < daysPerCycle; i++) {
+        const dateKey = new Date((cycleStart + i) * 86_400_000).toISOString().slice(0, 10);
+        const words = dailyBonusWords(dateKey);
+        expect(words).toEqual(dailyBonusWords(dateKey)); // same day -> same words
+        expect(words.length).toBe(BONUS_WORDS_PER_DAY);
+        words.forEach(w => {
+          expect(BONUS_WORDS).toContain(w);
+          expect(seen.has(w)).toBe(false);
+          seen.add(w);
+        });
+      }
     });
   });
 
