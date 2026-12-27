@@ -1,11 +1,35 @@
+import { useEffect, useRef } from "react";
 import { cellCenter, ROWS, COLS, TILE, GAP, adj } from "./gameLogic";
 
 export default function GameBoard({ grid, path, pointerPos, dragging, svgRef, onPointerDown, onPointerMove, onPointerUp, checking, tada }) {
   const W = COLS * (TILE + GAP) - GAP;
   const H = ROWS * (TILE + GAP) - GAP;
 
+  // React registers touch listeners as passive, so preventDefault() is ignored
+  // there. Native non-passive listeners let a drag that starts near the screen
+  // edge stay in the game instead of triggering Safari's swipe-back gesture.
+  const handlers = useRef({});
+  handlers.current = { onPointerDown, onPointerMove, onPointerUp };
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const down = (e) => handlers.current.onPointerDown(e);
+    const move = (e) => handlers.current.onPointerMove(e);
+    const up = (e) => handlers.current.onPointerUp(e);
+    svg.addEventListener("touchstart", down, { passive: false });
+    svg.addEventListener("touchmove", move, { passive: false });
+    svg.addEventListener("touchend", up, { passive: false });
+    svg.addEventListener("touchcancel", up, { passive: false });
+    return () => {
+      svg.removeEventListener("touchstart", down);
+      svg.removeEventListener("touchmove", move);
+      svg.removeEventListener("touchend", up);
+      svg.removeEventListener("touchcancel", up);
+    };
+  }, [svgRef]);
+
   return (
-    <div className="bg-black rounded-xl p-1.5 touch-none relative">
+    <div className="bg-black rounded-xl p-1.5 touch-none relative w-[calc(100%-16px)] max-w-[380px]">
       {tada && (
         <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/50 z-10 rounded-xl pointer-events-none">
           <div className="text-6xl mb-2.5">🎉</div>
@@ -17,16 +41,11 @@ export default function GameBoard({ grid, path, pointerPos, dragging, svgRef, on
       <svg
         ref={svgRef}
         viewBox={`0 0 ${W} ${H}`}
-        width={W}
-        height={H}
         onMouseDown={onPointerDown}
         onMouseMove={onPointerMove}
         onMouseUp={onPointerUp}
         onMouseLeave={onPointerUp}
-        onTouchStart={onPointerDown}
-        onTouchMove={onPointerMove}
-        onTouchEnd={onPointerUp}
-        className={`block ${checking ? "cursor-wait" : "cursor-default"}`}
+        className={`block w-full h-auto ${checking ? "cursor-wait" : "cursor-default"}`}
       >
         {path.length > 1 && path.slice(0, -1).map((idx, i) => {
           const a = cellCenter(idx), b = cellCenter(path[i + 1]);
