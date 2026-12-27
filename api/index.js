@@ -6,7 +6,9 @@ const api = new Hono();
 
 // Each game keeps its own top lists, picked with ?game=. Ordkobling is the
 // default, so its existing keys and older clients keep working.
-const GAMES = ["ordkobling", "brixord"];
+// Brixord was first released as Ordbrikker; its top lists keep the old key
+// prefix so earlier scores stay.
+const GAMES = { ordkobling: "ordkobling", brixord: "ordbrikker" };
 const DAILY_TTL = 60 * 60 * 48; // 48h
 const TOP_N = 10;
 
@@ -21,8 +23,9 @@ function osloDateKey(date = new Date()) {
 
 function keysFor(c) {
   const game = c.req.query("game") || "ordkobling";
-  if (!GAMES.includes(game)) return null;
-  return { allTime: `${game}:leaderboard`, daily: `${game}:daily:${osloDateKey()}` };
+  const prefix = Object.hasOwn(GAMES, game) ? GAMES[game] : null;
+  if (!prefix) return null;
+  return { allTime: `${prefix}:leaderboard`, daily: `${prefix}:daily:${osloDateKey()}` };
 }
 
 const PROFANITY = [

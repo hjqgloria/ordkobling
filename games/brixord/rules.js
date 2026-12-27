@@ -247,9 +247,10 @@ function refill(state) {
 }
 
 // A new level for the given puzzle day. `score` carries over from earlier levels.
+// The seed keeps the game's first name, so the daily boards did not change with the rename.
 export function createLevel(seedKey, level, score = 0) {
   const { size, rackSize, seconds, maxPiece } = levelConfig(level);
-  const seed = hashStr(`brixord-${seedKey}-${level}`);
+  const seed = hashStr(`ordbrikker-${seedKey}-${level}`);
   const shapes = generatePieces(size, mulberry32(seed), maxPiece);
 
   const pieceOf = new Array(size * size);
