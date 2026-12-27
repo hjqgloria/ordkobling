@@ -25,7 +25,7 @@ A professional Norwegian word connection game built with modern web technologies
 The site hosts several games in one Vercel project. The front page (`/`) lists them, and each game lives on its own path:
 
 - `/ordkobling` – Ordkobling, the original game (code in `/components`).
-- `/ordbrikker` – Ordbrikker: the board is cut into Tetris-like pieces, and a piece locks and scores when every row and column inside it spells a word (code in `/games/ordbrikker`, rules in `rules.js`).
+- `/brixord` – Brixord: the board is cut into Tetris-like pieces, and a piece locks and scores when every row and column inside it spells a word (code in `/games/brixord`, rules in `rules.js`).
 
 To add a game: put it in its own folder under `/games`, add an entry to `src/games.js`, and add its slug to `GAMES` in `api/leaderboard.js` and `api/index.js` if it needs a top list. Top lists are per game: `/api/leaderboard?game=<slug>` (Ordkobling is the default).
 

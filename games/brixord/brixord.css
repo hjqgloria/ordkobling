@@ -1,0 +1,94 @@
+/* The play area keeps a 20px gutter to the screen edge so a drag that starts
+   on an outer cell stays clear of Safari's swipe-back zone. */
+.brixord .play-area {
+  --w: min(100vw - 40px, 420px);
+  width: var(--w);
+  touch-action: none;
+}
+
+.brixord .board {
+  display: grid;
+  width: var(--w);
+  height: var(--w);
+  background: #000;
+  border: 2px solid #000;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.brixord .cell {
+  position: relative;
+  border: 1px solid rgba(0, 0, 0, 0.28);
+}
+
+/* thick lines mark where one piece ends and the next begins */
+.brixord .cell.edge-top { border-top: 2px solid #000; }
+.brixord .cell.edge-right { border-right: 2px solid #000; }
+.brixord .cell.edge-bottom { border-bottom: 2px solid #000; }
+.brixord .cell.edge-left { border-left: 2px solid #000; }
+
+.brixord .colour-0 { background: #3b4a6b; }
+.brixord .colour-1 { background: #6b4a3b; }
+.brixord .colour-2 { background: #3b6b5a; }
+.brixord .colour-3 { background: #6b3b5f; }
+.brixord .colour-4 { background: #66663a; }
+.brixord .colour-5 { background: #4a3b6b; }
+.brixord .colour-6 { background: #3b626b; }
+
+.brixord .cell.done { background: #14532d; }
+.brixord .cell.bad { background: #7f1d1d; }
+.brixord .cell.checking { animation: brixord-checking 0.7s ease-in-out infinite alternate; }
+
+@keyframes brixord-checking {
+  from { filter: brightness(1); }
+  to { filter: brightness(1.5); }
+}
+
+.brixord .tile {
+  position: absolute;
+  inset: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 18%;
+  background: #f5f0dc;
+  color: #111;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.brixord .tile small {
+  position: absolute;
+  right: 8%;
+  bottom: 6%;
+  font-size: 42%;
+  font-weight: 700;
+  opacity: 0.6;
+}
+
+.brixord .cell.done .tile { background: #4ade80; }
+.brixord .tile.selected { background: #fbbf24; }
+.brixord .tile.lifted { opacity: 0.3; }
+
+.brixord .rack {
+  display: grid;
+  gap: 3px;
+  margin-top: 14px;
+}
+
+.brixord .rack-slot {
+  position: relative;
+  aspect-ratio: 1;
+  border-radius: 18%;
+  background: #222;
+}
+
+.brixord .rack-slot .tile { inset: 0; }
+
+.brixord .floating-tile {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+  transform: translate(-50%, -50%) scale(1.15);
+}

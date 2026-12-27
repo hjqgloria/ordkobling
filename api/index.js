@@ -6,7 +6,7 @@ const api = new Hono();
 
 // Each game keeps its own top lists, picked with ?game=. Ordkobling is the
 // default, so its existing keys and older clients keep working.
-const GAMES = ["ordkobling", "ordbrikker"];
+const GAMES = ["ordkobling", "brixord"];
 const DAILY_TTL = 60 * 60 * 48; // 48h
 const TOP_N = 10;
 

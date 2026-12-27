@@ -12,8 +12,8 @@ export const GAMES = [
     component: lazy(() => import("../components/WordGame")),
   },
   {
-    slug: "ordbrikker",
-    title: "Ordbrikker",
-    component: lazy(() => import("../games/ordbrikker/Game")),
+    slug: "brixord",
+    title: "Brixord",
+    component: lazy(() => import("../games/brixord/Game")),
   },
 ];

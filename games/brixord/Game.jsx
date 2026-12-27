@@ -1,7 +1,7 @@
 import { useWordGame } from "./useWordGame";
 import PlayArea from "./PlayArea";
 import EndCard from "./EndCard";
-import "./ordbrikker.css";
+import "./brixord.css";
 import { SWAP_COST, levelConfig } from "./rules.js";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
@@ -13,8 +13,8 @@ export default function Game() {
   const { state, phase } = game;
 
   return (
-    <div className="ordbrikker bg-ink min-h-[100dvh] flex flex-col items-center p-3 pb-10 font-sans select-none [-webkit-tap-highlight-color:transparent]">
-      <h1 className="text-paper text-xl font-bold mb-2 tracking-widest">ORDBRIKKER</h1>
+    <div className="brixord bg-ink min-h-[100dvh] flex flex-col items-center p-3 pb-10 font-sans select-none [-webkit-tap-highlight-color:transparent]">
+      <h1 className="text-paper text-xl font-bold mb-2 tracking-widest">BRIXORD</h1>
 
       {phase === "start" && (
         <div className="w-[calc(100%-16px)] max-w-[420px] bg-black rounded-xl p-5 text-center">

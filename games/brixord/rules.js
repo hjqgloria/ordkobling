@@ -1,4 +1,4 @@
-// Game rules for Ordbrikker. Everything here is pure: functions take a level
+// Game rules for Brixord. Everything here is pure: functions take a level
 // state and return a new one, and all randomness comes from a seed kept in the
 // state, so a given day always deals the same boards and the same letters.
 
@@ -249,7 +249,7 @@ function refill(state) {
 // A new level for the given puzzle day. `score` carries over from earlier levels.
 export function createLevel(seedKey, level, score = 0) {
   const { size, rackSize, seconds, maxPiece } = levelConfig(level);
-  const seed = hashStr(`ordbrikker-${seedKey}-${level}`);
+  const seed = hashStr(`brixord-${seedKey}-${level}`);
   const shapes = generatePieces(size, mulberry32(seed), maxPiece);
 
   const pieceOf = new Array(size * size);

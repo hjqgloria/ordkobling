@@ -2,7 +2,7 @@ import { Suspense, useEffect } from "react";
 import { GAMES, SITE_NAME } from "./games";
 import Landing from "./Landing";
 
-// The path picks the game: /ordkobling, /ordbrikker, ... Anything else shows
+// The path picks the game: /ordkobling, /brixord, ... Anything else shows
 // the front page. Vercel serves index.html for every path (see vercel.json).
 export default function App() {
   const slug = window.location.pathname.replace(/^\/+|\/+$/g, "");

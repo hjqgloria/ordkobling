@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const NAME_KEY = "ordbrikker-name";
+const NAME_KEY = "brixord-name";
 
 function ScoreList({ title, entries }) {
   return (
@@ -29,7 +29,7 @@ export default function EndCard({ score, level, piecesDone, onRestart }) {
 
   const loadBoard = async () => {
     try {
-      const res = await fetch("/api/leaderboard?game=ordbrikker");
+      const res = await fetch("/api/leaderboard?game=brixord");
       if (!res.ok) throw new Error(`status ${res.status}`);
       setBoard(await res.json());
       setBoardError(false);
@@ -45,7 +45,7 @@ export default function EndCard({ score, level, piecesDone, onRestart }) {
     setSending(true);
     setNote(null);
     try {
-      const res = await fetch("/api/leaderboard?game=ordbrikker", {
+      const res = await fetch("/api/leaderboard?game=brixord", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: name.trim(), score }),

@@ -30,9 +30,9 @@ describe('App', () => {
     expect(document.title).toBe('Ordkobling');
   });
 
-  it('opens Ordbrikker on its path', async () => {
-    open('/ordbrikker/');
-    expect(await screen.findByText('ORDBRIKKER')).toBeTruthy();
+  it('opens Brixord on its path', async () => {
+    open('/brixord/');
+    expect(await screen.findByText('BRIXORD')).toBeTruthy();
     expect(screen.getByText('Start dagens brett')).toBeTruthy();
   });
 });
