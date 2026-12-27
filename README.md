@@ -21,8 +21,17 @@ A professional Norwegian word connection game built with modern web technologies
   - **Leaderboard Safety**: IP-based rate limiting (10 submissions/minute), basic profanity filtering, and name sanitization (NFKC normalization, 32 char max, alphanumeric + spaces/hyphens/underscores/dots).
   - **Score Validation**: Only improved or new scores are recorded; ties preserve the first submission.
 
+## Games
+The site hosts several games in one Vercel project. The front page (`/`) lists them, and each game lives on its own path:
+
+- `/ordkobling` – Ordkobling, the original game (code in `/components`).
+- `/ordbrikker` – Ordbrikker: the board is cut into Tetris-like pieces, and a piece locks and scores when every row and column inside it spells a word (code in `/games/ordbrikker`, rules in `rules.js`).
+
+To add a game: put it in its own folder under `/games`, add an entry to `src/games.js`, and add its slug to `GAMES` in `api/leaderboard.js` and `api/index.js` if it needs a top list. Top lists are per game: `/api/leaderboard?game=<slug>` (Ordkobling is the default).
+
 ## Project Structure
-- `/src`: Application entry point (`main.jsx`, `index.css`).
+- `/src`: Application entry point (`main.jsx`, `index.css`), front page (`Landing.jsx`), path routing (`App.jsx`) and the list of games (`games.js`).
+- `/games`: One folder per additional game.
 - `/api`: Hono API router for `/api/validate` and `/api/leaderboard`.
 - `/components`: React UI components and game logic.
   - `WordGame.jsx`, `GameBoard.jsx`, `GameStatus.jsx`: Core game UI.

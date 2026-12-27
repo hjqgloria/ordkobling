@@ -1,0 +1,90 @@
+import { useWordGame } from "./useWordGame";
+import PlayArea from "./PlayArea";
+import EndCard from "./EndCard";
+import "./ordbrikker.css";
+import { SWAP_COST, levelConfig } from "./rules.js";
+
+const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+const btnClass = "bg-paper text-ink rounded-full px-7 py-3 text-[15px] font-bold transition-transform active:scale-95 cursor-pointer";
+const msgClass = { ok: "text-bonus", warn: "text-amber-400", bad: "text-red-400" };
+
+export default function Game() {
+  const game = useWordGame();
+  const { state, phase } = game;
+
+  return (
+    <div className="ordbrikker bg-ink min-h-[100dvh] flex flex-col items-center p-3 pb-10 font-sans select-none [-webkit-tap-highlight-color:transparent]">
+      <h1 className="text-paper text-xl font-bold mb-2 tracking-widest">ORDBRIKKER</h1>
+
+      {phase === "start" && (
+        <div className="w-[calc(100%-16px)] max-w-[420px] bg-black rounded-xl p-5 text-center">
+          <p className="text-sm text-paper leading-relaxed mb-3">
+            Brettet er delt i brikker. Dra bokstaver inn i en brikke slik at hver rad og hver kolonne
+            i brikken blir et ord.
+          </p>
+          <p className="text-xs text-[#aaa] leading-relaxed mb-5">
+            Når en brikke er full av gyldige ord, låses den og gir poeng. Fyll alle brikkene før tiden
+            er ute, så venter et større brett. Det første er lite, og de blir vanskeligere etter hvert.
+          </p>
+          <button onClick={game.start} className={btnClass}>Start dagens brett</button>
+        </div>
+      )}
+
+      {(phase === "play" || phase === "levelDone") && state && (
+        <>
+          <div className="w-[calc(100%-16px)] max-w-[420px] flex items-end justify-between mb-1">
+            <div>
+              <p className="text-[11px] text-[#888] uppercase tracking-widest">Poeng</p>
+              <p className="text-2xl font-extrabold text-bonus leading-none">{state.score}</p>
+            </div>
+            <div className="text-center">
+              <p className="text-[11px] text-[#888] uppercase tracking-widest">Brett</p>
+              <p className="text-2xl font-extrabold text-paper leading-none">{state.level}</p>
+            </div>
+            <div className="text-right">
+              <p className="text-[11px] text-[#888] uppercase tracking-widest">Tid</p>
+              <p className={`text-2xl font-extrabold leading-none ${game.timeLeft > 60 ? "text-paper" : "text-red-400"}`}>{clock(game.timeLeft)}</p>
+            </div>
+          </div>
+
+          <div className="h-6 flex items-center">
+            {game.msg && <span className={`text-sm font-semibold ${msgClass[game.msg.type]}`}>{game.msg.text}</span>}
+          </div>
+
+          {phase === "play" && (
+            <>
+              <PlayArea state={state} statusOf={game.statusOf} onMove={game.move} />
+              <button
+                onClick={game.swap}
+                className="mt-4 border border-[#444] text-paper rounded-full px-5 py-2 text-xs font-bold active:scale-95 cursor-pointer"
+              >
+                Bytt bokstaver (−{SWAP_COST} poeng)
+              </button>
+            </>
+          )}
+
+          {phase === "levelDone" && (
+            <div className="w-[calc(100%-16px)] max-w-[420px] bg-black rounded-xl p-5 text-center">
+              <p className="text-2xl font-extrabold text-bonus mb-1">Brett {state.level} klart! 🎉</p>
+              <p className="text-sm text-paper mb-4">Bonus for tiden som var igjen: +{game.bonus} poeng</p>
+              <p className="text-xs text-[#aaa] mb-4">
+                Neste brett er {levelConfig(state.level + 1).size}×{levelConfig(state.level + 1).size} med{" "}
+                {levelConfig(state.level + 1).rackSize} bokstaver og {clock(levelConfig(state.level + 1).seconds)} på klokka.
+              </p>
+              <button onClick={game.nextLevel} className={btnClass}>Neste brett</button>
+            </div>
+          )}
+        </>
+      )}
+
+      {phase === "over" && state && (
+        <EndCard
+          score={state.score}
+          level={state.level}
+          piecesDone={state.pieces.filter((p) => p.done).length}
+          onRestart={game.start}
+        />
+      )}
+    </div>
+  );
+}

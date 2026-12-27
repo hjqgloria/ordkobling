@@ -4,8 +4,9 @@ import { checkWord } from "../lib/dictionary.js";
 
 const api = new Hono();
 
-const ALLTIME_KEY = "ordkobling:leaderboard";
-const DAILY_PREFIX = "ordkobling:daily:";
+// Each game keeps its own top lists, picked with ?game=. Ordkobling is the
+// default, so its existing keys and older clients keep working.
+const GAMES = ["ordkobling", "ordbrikker"];
 const DAILY_TTL = 60 * 60 * 48; // 48h
 const TOP_N = 10;
 
@@ -18,8 +19,10 @@ function osloDateKey(date = new Date()) {
   }).format(date);
 }
 
-function dailyKey(date = new Date()) {
-  return `${DAILY_PREFIX}${osloDateKey(date)}`;
+function keysFor(c) {
+  const game = c.req.query("game") || "ordkobling";
+  if (!GAMES.includes(game)) return null;
+  return { allTime: `${game}:leaderboard`, daily: `${game}:daily:${osloDateKey()}` };
 }
 
 const PROFANITY = [
@@ -85,10 +88,12 @@ api.get("/validate", async (c) => {
 // Leaderboard GET handler
 api.get("/leaderboard", async (c) => {
   try {
+    const keys = keysFor(c);
+    if (!keys) return c.json({ error: "Unknown game" }, 400);
     const date = osloDateKey();
     const [daily, allTime] = await Promise.all([
-      topScores(dailyKey()),
-      topScores(ALLTIME_KEY),
+      topScores(keys.daily),
+      topScores(keys.allTime),
     ]);
     return c.json({ date, daily, allTime });
   } catch (error) {
@@ -100,6 +105,8 @@ api.get("/leaderboard", async (c) => {
 // Leaderboard POST handler
 api.post("/leaderboard", async (c) => {
   try {
+    const keys = keysFor(c);
+    if (!keys) return c.json({ error: "Unknown game" }, 400);
     const body = await c.req.json();
 
     let rawName = String(body.name || "").trim();
@@ -145,10 +152,9 @@ api.post("/leaderboard", async (c) => {
     }
 
     const lookupName = name.toLowerCase();
-    const dKey = dailyKey();
-    await addHighScore(dKey, score, lookupName);
-    await expire(dKey, DAILY_TTL);
-    await addHighScore(ALLTIME_KEY, score, lookupName);
+    await addHighScore(keys.daily, score, lookupName);
+    await expire(keys.daily, DAILY_TTL);
+    await addHighScore(keys.allTime, score, lookupName);
 
     return c.json({ ok: true, name });
   } catch (error) {
