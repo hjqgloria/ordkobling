@@ -23,7 +23,7 @@ export default function Game() {
             i brikken blir et ord.
           </p>
           <p className="text-xs text-[#aaa] leading-relaxed mb-5">
-            Når en brikke er full av gyldige ord, låses den og gir poeng. Fyll alle brikkene før tiden
+            Når en brikke er full av gyldige ord, låses den og gir poeng. Lange ord gir mye mer enn korte. Fyll alle brikkene før tiden
             er ute, så venter et større brett. Det første er lite, og de blir vanskeligere etter hvert.
             Du kan ta pause når du vil og fortsette senere samme dag.
           </p>

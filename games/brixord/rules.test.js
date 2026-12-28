@@ -12,7 +12,7 @@ import {
   moveLetter,
   pieceWords,
   piecePoints,
-  sizeBonus,
+  wordPoints,
   completePiece,
   swapLetters,
   isLevelDone,
@@ -187,13 +187,14 @@ describe('finishing a piece', () => {
     expect(words.join('').length).toBe(piece.runs.flat().length);
   });
 
-  it('scores each word plus a bonus for bigger pieces', () => {
-    // S=1 O=2 L=1 -> 4, L=1 A=1 -> 2, four cells -> +3
-    expect(piecePoints(['SOL', 'LA'], 4)).toBe(9);
-    expect(piecePoints(['SOL'], 3)).toBe(4);
-    expect(piecePoints(['LA'], 2)).toBe(2);
-    expect(sizeBonus(6)).toBe(15);
-    expect(sizeBonus(10)).toBe(63);
+  it('weights each word by its length', () => {
+    // S=1 O=2 L=1 -> 4, three letters -> x2; L=1 A=1 -> 2, two letters -> x1
+    expect(wordPoints('LA')).toBe(2);
+    expect(wordPoints('SOL')).toBe(8);
+    expect(wordPoints('SOLEN')).toBe(24);
+    expect(piecePoints(['SOL', 'LA'])).toBe(10);
+    // the same letters are worth more as one long word than as two short ones
+    expect(piecePoints(['SOLEN'])).toBeGreaterThan(piecePoints(['SOL', 'EN']));
   });
 
   it('locks the piece, adds the points and tops the letters up again', () => {
@@ -205,7 +206,7 @@ describe('finishing a piece', () => {
     const words = pieceWords(state, 0);
 
     const done = completePiece(state, 0);
-    expect(done.pieces[0]).toMatchObject({ done: true, words, points: piecePoints(words, piece.cells.length) });
+    expect(done.pieces[0]).toMatchObject({ done: true, words, points: piecePoints(words) });
     expect(done.score).toBe(done.pieces[0].points);
     expect(done.rack.filter(Boolean).length).toBe(10);
     expect(inHand(done)).toBe(10);

@@ -321,27 +321,28 @@ export function pieceWords(state, pieceId) {
   return piece.runs.map(run => run.map(cell => state.board[cell].ch).join(""));
 }
 
-export function wordPoints(word) {
+export function letterPoints(word) {
   let total = 0;
   for (const ch of word) total += LETTER_SCORES[ch] || 0;
   return total;
 }
 
-// Bigger pieces are harder, so the bonus grows fast: 4 cells 3, 6 cells 15, 10 cells 63.
-export function sizeBonus(cellCount) {
-  return Math.max(0, (cellCount - 1) * (cellCount - 3));
+// Longer words are harder to find, so a word's letters count once for every
+// letter past the first: two letters ×1, five ×4, eight ×7.
+export function wordPoints(word) {
+  return letterPoints(word) * Math.max(1, word.length - 1);
 }
 
 // A letter that sits in two words counts in both, as in a crossword.
-export function piecePoints(words, cellCount) {
-  return words.reduce((sum, w) => sum + wordPoints(w), 0) + sizeBonus(cellCount);
+export function piecePoints(words) {
+  return words.reduce((sum, w) => sum + wordPoints(w), 0);
 }
 
 // Lock a piece whose words have been checked, score it and deal new letters.
 export function completePiece(state, pieceId) {
   const words = pieceWords(state, pieceId);
   if (!words || state.pieces[pieceId].done) return state;
-  const points = piecePoints(words, state.pieces[pieceId].cells.length);
+  const points = piecePoints(words);
   const next = copy(state);
   next.pieces = state.pieces.map(p => (p.id === pieceId ? { ...p, done: true, points, words } : p));
   next.score = state.score + points;

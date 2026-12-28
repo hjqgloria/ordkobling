@@ -161,7 +161,7 @@ export function useWordGame() {
           return;
         }
         setState((s) => (current(s) ? completePiece(s, piece.id) : s));
-        setMsg({ text: `${words.join(" + ")}  +${piecePoints(words, piece.cells.length)} poeng ✓`, type: "ok" });
+        setMsg({ text: `${words.join(" + ")}  +${piecePoints(words)} poeng ✓`, type: "ok" });
       });
     }
   }, [phase, state, lookup]);
