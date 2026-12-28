@@ -27,12 +27,37 @@ async function validateWord(word) {
 
 const signature = (words) => words.join("|");
 
+// The day's game is kept in the browser, so a player can leave and pick it up
+// later the same day. A save from another day is ignored.
+const SAVE_KEY = "brixord-save";
+
+function loadSave(date) {
+  try {
+    const save = JSON.parse(localStorage.getItem(SAVE_KEY));
+    if (!save || save.date !== date || !save.state || save.state.seedKey !== date) return null;
+    if (!["play", "levelDone", "over"].includes(save.phase)) return null;
+    return save;
+  } catch {
+    return null;
+  }
+}
+
+function storeSave(save) {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(save));
+  } catch {
+    // no storage (private window): the game still works, it just is not kept
+  }
+}
+
 export function useWordGame() {
   const [date] = useState(() => osloDateKey());
-  const [phase, setPhase] = useState("start"); // start | play | levelDone | over
-  const [state, setState] = useState(null);
-  const [timeLeft, setTimeLeft] = useState(0);
-  const [bonus, setBonus] = useState(0);
+  const [saved] = useState(() => loadSave(date));
+  // start | play | paused | levelDone | over. A board left half-way comes back paused.
+  const [phase, setPhase] = useState(() => (saved ? (saved.phase === "play" ? "paused" : saved.phase) : "start"));
+  const [state, setState] = useState(saved ? saved.state : null);
+  const [timeLeft, setTimeLeft] = useState(saved ? saved.timeLeft : 0);
+  const [bonus, setBonus] = useState(saved ? saved.bonus : 0);
   const [msg, setMsg] = useState(null);
   // pieceId -> { sig, kind: "checking" | "bad" } for the letters lying on it now
   const [checks, setChecks] = useState({});
@@ -63,7 +88,23 @@ export function useWordGame() {
   }, [date]);
 
   const start = useCallback(() => begin(1, 0), [begin]);
+  const resume = useCallback(() => setPhase((p) => (p === "paused" ? "play" : p)), []);
   const nextLevel = useCallback(() => begin(state.level + 1, state.score + bonus), [begin, state, bonus]);
+
+  useEffect(() => {
+    if (!state || phase === "start") return;
+    storeSave({ date, phase: phase === "paused" ? "play" : phase, state, timeLeft, bonus });
+  }, [date, phase, state, timeLeft, bonus]);
+
+  // Leaving the page (other tab, locked phone) pauses the board.
+  useEffect(() => {
+    if (phase !== "play") return;
+    const pause = () => {
+      if (document.hidden) setPhase("paused");
+    };
+    document.addEventListener("visibilitychange", pause);
+    return () => document.removeEventListener("visibilitychange", pause);
+  }, [phase]);
 
   // The clock only runs while a board is in play.
   useEffect(() => {
@@ -153,6 +194,7 @@ export function useWordGame() {
     msg,
     statusOf,
     start,
+    resume,
     nextLevel,
     move,
     swap,

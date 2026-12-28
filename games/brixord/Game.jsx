@@ -25,12 +25,13 @@ export default function Game() {
           <p className="text-xs text-[#aaa] leading-relaxed mb-5">
             Når en brikke er full av gyldige ord, låses den og gir poeng. Fyll alle brikkene før tiden
             er ute, så venter et større brett. Det første er lite, og de blir vanskeligere etter hvert.
+            Du kan ta pause når du vil og fortsette senere samme dag.
           </p>
           <button onClick={game.start} className={btnClass}>Start dagens brett</button>
         </div>
       )}
 
-      {(phase === "play" || phase === "levelDone") && state && (
+      {(phase === "play" || phase === "paused" || phase === "levelDone") && state && (
         <>
           <div className="w-[calc(100%-16px)] max-w-[420px] flex items-end justify-between mb-1">
             <div>
@@ -61,6 +62,16 @@ export default function Game() {
                 Bytt bokstaver (−{SWAP_COST} poeng)
               </button>
             </>
+          )}
+
+          {phase === "paused" && (
+            <div className="w-[calc(100%-16px)] max-w-[420px] bg-black rounded-xl p-5 text-center">
+              <p className="text-2xl font-extrabold text-paper mb-1">Pause</p>
+              <p className="text-sm text-paper mb-4">
+                Brett {state.level} venter på deg. Klokka står stille til du fortsetter.
+              </p>
+              <button onClick={game.resume} className={btnClass}>Fortsett</button>
+            </div>
           )}
 
           {phase === "levelDone" && (
