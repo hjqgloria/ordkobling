@@ -41,16 +41,16 @@ describe('levelConfig', () => {
     expect(levelConfig(5)).toEqual({ size: 8, rackSize: 10, seconds: 480, maxPiece: 9 });
   });
 
-  it('gives less time and fewer letters after the 8x8 board', () => {
-    expect(levelConfig(6)).toEqual({ size: 9, rackSize: 9, seconds: 420, maxPiece: 9 });
-    expect(levelConfig(7)).toEqual({ size: 10, rackSize: 8, seconds: 360, maxPiece: 8 });
-    expect(levelConfig(20)).toEqual({ size: 10, rackSize: 7, seconds: 240, maxPiece: 7 });
+  it('gives less time after the 8x8 board and fewer letters after the 9x9', () => {
+    expect(levelConfig(6)).toEqual({ size: 9, rackSize: 10, seconds: 420, maxPiece: 9 });
+    expect(levelConfig(7)).toEqual({ size: 10, rackSize: 9, seconds: 360, maxPiece: 8 });
+    expect(levelConfig(20)).toEqual({ size: 10, rackSize: 8, seconds: 240, maxPiece: 7 });
   });
 
-  it('never allows a piece with more cells than the player has letters', () => {
+  it('always leaves the player a letter more than the biggest piece needs', () => {
     for (let level = 1; level <= 20; level++) {
       const { rackSize, maxPiece } = levelConfig(level);
-      expect(maxPiece).toBeLessThanOrEqual(rackSize);
+      expect(maxPiece).toBeLessThan(rackSize);
     }
   });
 });
@@ -111,12 +111,12 @@ describe('createLevel', () => {
     expect(createLevel('2026-12-27', 2).size).toBe(5);
   });
 
-  it('never makes a piece bigger than the letters the player holds', () => {
+  it('never makes a piece that needs every letter the player holds', () => {
     for (let level = 1; level <= 9; level++) {
       for (const day of ['2027-01-01', '2027-01-02', '2027-01-03']) {
         const state = createLevel(day, level);
         const biggest = Math.max(...state.pieces.map(p => p.cells.length));
-        expect(biggest).toBeLessThanOrEqual(state.rackSize);
+        expect(biggest).toBeLessThan(state.rackSize);
       }
     }
   });

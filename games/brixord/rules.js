@@ -27,18 +27,18 @@ const MIN_VOWEL_SHARE = 0.3;
 const WARMUP_SECONDS = [180, 240, 300, 390, 480];
 
 // The first board is 4x4 and each level adds a row and a column, up to 10x10.
-// From 9x9 on there is also less time and fewer letters to choose from.
+// From 9x9 on there is also less time, and from 10x10 fewer letters to choose from.
 export function levelConfig(level) {
   const size = Math.min(4 + (level - 1), 10);
   const past = Math.max(0, level - WARMUP_SECONDS.length); // levels beyond 8x8
-  const rackSize = Math.max(10 - past, 7);
+  const rackSize = Math.min(10, Math.max(11 - past, 8));
   return {
     size,
     rackSize,
     seconds: past ? Math.max(480 - 60 * past, 240) : WARMUP_SECONDS[level - 1],
-    // A piece never holds more letters than the player has, and on the small
-    // boards never much more than one row.
-    maxPiece: Math.min(rackSize, size + 1),
+    // The biggest piece always leaves the player one letter to choose with,
+    // and on the small boards it is never much more than one row.
+    maxPiece: Math.min(rackSize - 1, size + 1),
   };
 }
 
