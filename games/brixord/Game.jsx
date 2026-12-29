@@ -2,10 +2,11 @@ import { useWordGame } from "./useWordGame";
 import PlayArea from "./PlayArea";
 import EndCard from "./EndCard";
 import "./brixord.css";
-import { SWAP_COST, levelConfig } from "./rules.js";
+import { EXTRA_SECONDS, levelConfig, swapCost, timeCost } from "./rules.js";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const btnClass = "bg-paper text-ink rounded-full px-7 py-3 text-[15px] font-bold transition-transform active:scale-95 cursor-pointer";
+const rescueClass = "border border-[#444] text-paper rounded-full px-5 py-2 text-xs font-bold active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:active:scale-100";
 const msgClass = { ok: "text-bonus", warn: "text-amber-400", bad: "text-red-400" };
 
 export default function Game() {
@@ -55,12 +56,14 @@ export default function Game() {
           {phase === "play" && (
             <>
               <PlayArea state={state} statusOf={game.statusOf} onMove={game.move} />
-              <button
-                onClick={game.swap}
-                className="mt-4 border border-[#444] text-paper rounded-full px-5 py-2 text-xs font-bold active:scale-95 cursor-pointer"
-              >
-                Bytt bokstaver (−{SWAP_COST} poeng)
-              </button>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                <button onClick={game.swap} className={rescueClass}>
+                  Bytt bokstaver (−{swapCost(state)} poeng)
+                </button>
+                <button onClick={game.addTime} disabled={state.score < timeCost(state)} className={rescueClass}>
+                  +{EXTRA_SECONDS} sekunder (−{timeCost(state)} poeng)
+                </button>
+              </div>
             </>
           )}
 

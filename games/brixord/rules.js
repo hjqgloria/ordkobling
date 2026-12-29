@@ -19,7 +19,11 @@ export const MIN_PIECE = 2;
 export const MAX_RUNS = 3; // words per piece, so a piece stays solvable
 // How often each piece length is aimed for; lengths above the level's limit are left out.
 export const PIECE_WEIGHTS = { 2: 3, 3: 5, 4: 5, 5: 4, 6: 3, 7: 2, 8: 2, 9: 1, 10: 1 };
-export const SWAP_COST = 5; // points for dealing a fresh set of letters
+// Two ways out when a board is stuck: a fresh set of letters or a little more
+// time. Each costs points, and one point more every time it is used on a board.
+export const SWAP_COST = 5;
+export const TIME_COST = 5;
+export const EXTRA_SECONDS = 5;
 export const LEVEL_BONUS = 50; // plus one point per second left on the clock
 const MIN_VOWEL_SHARE = 0.3;
 
@@ -276,6 +280,8 @@ export function createLevel(seedKey, level, score = 0) {
     board: new Array(size * size).fill(null),
     rack: new Array(rackSize).fill(null),
     score,
+    swaps: 0,
+    timeBuys: 0,
     rngA: hashStr(`letters-${seedKey}-${level}`),
     nextTileId: 1,
   };
@@ -284,6 +290,18 @@ export function createLevel(seedKey, level, score = 0) {
 }
 
 const copy = (state) => ({ ...state, board: state.board.slice(), rack: state.rack.slice() });
+
+// A board saved before its level was given more letters gets the extra ones,
+// so a game picked up again plays by the same rules as a new one.
+export function withLevelRack(state) {
+  const { rackSize } = levelConfig(state.level);
+  if (state.rackSize >= rackSize) return state;
+  const next = copy(state);
+  next.rackSize = rackSize;
+  while (next.rack.length < rackSize) next.rack.push(null);
+  refill(next);
+  return next;
+}
 
 function locked(state, spot) {
   return spot.zone === "board" && state.pieces[state.pieceOf[spot.index]].done;
@@ -350,14 +368,29 @@ export function completePiece(state, pieceId) {
   return next;
 }
 
+// What the next swap or the next extra seconds cost on this board. (A board
+// saved before the counters existed has none, which counts as zero.)
+export const swapCost = (state) => SWAP_COST + (state.swaps || 0);
+export const timeCost = (state) => TIME_COST + (state.timeBuys || 0);
+
 // Throw away every loose letter and deal a fresh set, for a few points.
 export function swapLetters(state) {
   const next = copy(state);
   next.board = state.board.map((tile, i) => (tile && state.pieces[state.pieceOf[i]].done ? tile : null));
   next.rack = new Array(state.rackSize).fill(null);
-  next.score = Math.max(0, state.score - SWAP_COST);
+  next.score = Math.max(0, state.score - swapCost(state));
+  next.swaps = (state.swaps || 0) + 1;
   refill(next);
   return next;
+}
+
+// Pay for EXTRA_SECONDS more on the clock (the clock itself is kept by the
+// caller). Unlike a swap this must be afforded, or a player without points
+// could keep the clock running for ever. Returns the same state when it is not.
+export function buyTime(state) {
+  const cost = timeCost(state);
+  if (state.score < cost) return state;
+  return { ...state, score: state.score - cost, timeBuys: (state.timeBuys || 0) + 1 };
 }
 
 export function isLevelDone(state) {

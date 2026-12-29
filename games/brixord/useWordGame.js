@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   LEVEL_BONUS,
+  EXTRA_SECONDS,
   createLevel,
   moveLetter,
   pieceWords,
   piecePoints,
   completePiece,
   swapLetters,
+  buyTime,
+  withLevelRack,
   isLevelDone,
   osloDateKey,
 } from "./rules.js";
@@ -36,7 +39,7 @@ function loadSave(date) {
     const save = JSON.parse(localStorage.getItem(SAVE_KEY));
     if (!save || save.date !== date || !save.state || save.state.seedKey !== date) return null;
     if (!["play", "levelDone", "over"].includes(save.phase)) return null;
-    return save;
+    return save.phase === "play" ? { ...save, state: withLevelRack(save.state) } : save;
   } catch {
     return null;
   }
@@ -177,6 +180,14 @@ export function useWordGame() {
     setState((s) => swapLetters(s));
   }, [phase]);
 
+  const addTime = useCallback(() => {
+    if (phase !== "play" || !state) return;
+    const next = buyTime(state);
+    if (next === state) return;
+    setState(next);
+    setTimeLeft((t) => t + EXTRA_SECONDS);
+  }, [phase, state]);
+
   // "checking" or "bad" for a piece, as long as the checked letters still lie on it.
   const statusOf = useCallback((pieceId) => {
     const check = checks[pieceId];
@@ -198,5 +209,6 @@ export function useWordGame() {
     nextLevel,
     move,
     swap,
+    addTime,
   };
 }

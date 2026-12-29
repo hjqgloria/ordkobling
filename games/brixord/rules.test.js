@@ -3,6 +3,7 @@ import {
   MIN_PIECE,
   MAX_RUNS,
   SWAP_COST,
+  TIME_COST,
   VOWELS,
   levelConfig,
   mulberry32,
@@ -15,6 +16,10 @@ import {
   wordPoints,
   completePiece,
   swapLetters,
+  swapCost,
+  timeCost,
+  buyTime,
+  withLevelRack,
   isLevelDone,
 } from './rules';
 
@@ -238,5 +243,51 @@ describe('swapLetters', () => {
     expect(swapped.rack.map(t => t.id)).not.toEqual(state.rack.map(t => t && t.id));
 
     expect(swapLetters(createLevel('test', 1)).score).toBe(0);
+  });
+
+  it('costs one point more every time on a board', () => {
+    const state = { ...createLevel('test', 1), score: 100 };
+    expect(swapCost(state)).toBe(SWAP_COST);
+    const once = swapLetters(state);
+    expect(once.score).toBe(100 - SWAP_COST);
+    expect(swapCost(once)).toBe(SWAP_COST + 1);
+    expect(swapLetters(once).score).toBe(100 - SWAP_COST - (SWAP_COST + 1));
+    // a new board starts from the first price again
+    expect(swapCost(createLevel('test', 2, once.score))).toBe(SWAP_COST);
+  });
+});
+
+describe('buyTime', () => {
+  it('costs one point more every time, apart from the price of a swap', () => {
+    const state = { ...createLevel('test', 1), score: 100 };
+    const once = buyTime(state);
+    expect(once.score).toBe(100 - TIME_COST);
+    expect(timeCost(once)).toBe(TIME_COST + 1);
+    expect(swapCost(once)).toBe(SWAP_COST);
+    expect(buyTime(once).score).toBe(100 - TIME_COST - (TIME_COST + 1));
+    expect(once.rack).toBe(state.rack); // the letters are left alone
+  });
+
+  it('is refused when the player cannot afford it', () => {
+    const poor = { ...createLevel('test', 1), score: TIME_COST - 1 };
+    expect(buyTime(poor)).toBe(poor);
+  });
+});
+
+describe('withLevelRack', () => {
+  it('gives a board saved with too few letters the missing ones', () => {
+    const now = createLevel('test', 6);
+    // the same board as it was saved when 9x9 dealt nine letters
+    const old = { ...now, rackSize: 9, rack: now.rack.slice(0, 9) };
+    const fixed = withLevelRack(old);
+    expect(fixed.rackSize).toBe(10);
+    expect(fixed.rack.filter(Boolean).length).toBe(10);
+    expect(fixed.rack.slice(0, 9)).toEqual(old.rack);
+    expect(swapLetters(fixed).rack.filter(Boolean).length).toBe(10);
+  });
+
+  it('leaves a board with the right number of letters alone', () => {
+    const state = createLevel('test', 6);
+    expect(withLevelRack(state)).toBe(state);
   });
 });
