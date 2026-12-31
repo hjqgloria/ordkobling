@@ -6,7 +6,10 @@ import { EXTRA_SECONDS, levelConfig, swapCost, timeCost } from "./rules.js";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const btnClass = "bg-paper text-ink rounded-full px-7 py-3 text-[15px] font-bold transition-transform active:scale-95 cursor-pointer";
-const rescueClass = "border border-[#444] text-paper rounded-full px-5 py-2 text-xs font-bold active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:active:scale-100";
+// The two rescue buttons get their own colours so they are easy to tell apart.
+const rescueClass = "border-2 rounded-2xl px-3 py-2 font-bold leading-tight active:scale-95 cursor-pointer disabled:opacity-40 disabled:cursor-default disabled:active:scale-100";
+const swapClass = `${rescueClass} border-amber-400 bg-amber-400/10 text-amber-300`;
+const timeClass = `${rescueClass} border-sky-400 bg-sky-400/10 text-sky-300`;
 const msgClass = { ok: "text-bonus", warn: "text-amber-400", bad: "text-red-400" };
 
 export default function Game() {
@@ -46,6 +49,9 @@ export default function Game() {
             <div className="text-right">
               <p className="text-[11px] text-[#888] uppercase tracking-widest">Tid</p>
               <p className={`text-2xl font-extrabold leading-none ${game.timeLeft > 60 ? "text-paper" : "text-red-400"}`}>{clock(game.timeLeft)}</p>
+              <button onClick={game.toggleSound} className="text-[10px] text-[#888] hover:text-paper mt-0.5 cursor-pointer">
+                Lyd: {game.isSoundOn ? "PÅ" : "AV"}
+              </button>
             </div>
           </div>
 
@@ -56,12 +62,14 @@ export default function Game() {
           {phase === "play" && (
             <>
               <PlayArea state={state} statusOf={game.statusOf} onMove={game.move} />
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                <button onClick={game.swap} className={rescueClass}>
-                  Bytt bokstaver (−{swapCost(state)} poeng)
+              <div className="mt-4 w-[calc(100%-16px)] max-w-[420px] grid grid-cols-2 gap-6">
+                <button onClick={game.swap} className={swapClass}>
+                  <span className="block text-sm">🔀 Bytt bokstaver</span>
+                  <span className="block text-[11px] font-normal opacity-80">−{swapCost(state)} poeng</span>
                 </button>
-                <button onClick={game.addTime} disabled={state.score < timeCost(state)} className={rescueClass}>
-                  +{EXTRA_SECONDS} sekunder (−{timeCost(state)} poeng)
+                <button onClick={game.addTime} disabled={state.score < timeCost(state)} className={timeClass}>
+                  <span className="block text-sm">⏱ +{EXTRA_SECONDS} sekunder</span>
+                  <span className="block text-[11px] font-normal opacity-80">−{timeCost(state)} poeng</span>
                 </button>
               </div>
             </>
@@ -79,7 +87,7 @@ export default function Game() {
 
           {phase === "levelDone" && (
             <div className="w-[calc(100%-16px)] max-w-[420px] bg-black rounded-xl p-5 text-center">
-              <p className="text-2xl font-extrabold text-bonus mb-1">Brett {state.level} klart! 🎉</p>
+              <p className="text-2xl font-extrabold text-bonus mb-1">Brett {state.level} er gjennomført! 🎉</p>
               <p className="text-sm text-paper mb-4">Bonus for tiden som var igjen: +{game.bonus} poeng</p>
               <p className="text-xs text-[#aaa] mb-4">
                 Neste brett er {levelConfig(state.level + 1).size}×{levelConfig(state.level + 1).size} med{" "}

@@ -52,7 +52,7 @@ describe('useWordGame keeps the day\'s game', () => {
     expect(second.result.current.state.rack.filter(Boolean).length).toBe(10);
   });
 
-  it('sells five more seconds for points', () => {
+  it('sells twenty more seconds for points', () => {
     const first = renderHook(() => useWordGame());
     act(() => first.result.current.start());
     first.unmount();
@@ -63,7 +63,7 @@ describe('useWordGame keeps the day\'s game', () => {
     act(() => result.current.resume());
     const before = result.current.timeLeft;
     act(() => result.current.addTime());
-    expect(result.current.timeLeft).toBe(before + 5);
+    expect(result.current.timeLeft).toBe(before + 20);
     expect(result.current.state.score).toBe(15);
     act(() => result.current.addTime());
     expect(result.current.state.score).toBe(9);
@@ -71,6 +71,6 @@ describe('useWordGame keeps the day\'s game', () => {
     expect(result.current.state.score).toBe(2);
     act(() => result.current.addTime()); // 8 points is more than the 2 left
     expect(result.current.state.score).toBe(2);
-    expect(result.current.timeLeft).toBe(before + 15);
+    expect(result.current.timeLeft).toBe(before + 60);
   });
 });

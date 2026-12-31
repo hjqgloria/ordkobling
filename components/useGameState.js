@@ -246,14 +246,16 @@ const pathRef = useRef(path);
 
     // iOS Audio Unlock: Play and immediately pause all sounds on the first user interaction.
     // This "blesses" the audio objects so they can be played later, even in async callbacks.
+    // Muted, because Safari only resolves play() once the sound is already audible.
     if (!hasUnlockedAudio.current) {
       [foundWordSound, invalidWordSound, tadaSound, bonusSound, gameFinishSound].forEach(ref => {
-        if (ref.current) {
-          ref.current.play().then(() => {
-            ref.current.pause();
-            ref.current.currentTime = 0;
-          }).catch(() => {});
-        }
+        const audio = ref.current;
+        if (!audio) return;
+        audio.muted = true;
+        audio.play().then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        }).catch(() => {}).finally(() => { audio.muted = false; });
       });
       hasUnlockedAudio.current = true;
     }

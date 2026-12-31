@@ -30,6 +30,25 @@ async function validateWord(word) {
 
 const signature = (words) => words.join("|");
 
+// The same sounds as Ordkobling. A piece with a word this long gets the bonus pling.
+const SOUNDS = {
+  piece: "/sounds/word_found.mp3",
+  longPiece: "/sounds/bonus_pling.mp3",
+  bad: "/sounds/invalid_word.mp3",
+  levelDone: "/sounds/tada.mp3",
+  over: "/sounds/game_finish.mp3",
+};
+const LONG_WORD = 6;
+const SOUND_KEY = "brixord-sound";
+
+function loadSoundOn() {
+  try {
+    return localStorage.getItem(SOUND_KEY) !== "off";
+  } catch {
+    return true;
+  }
+}
+
 // The day's game is kept in the browser, so a player can leave and pick it up
 // later the same day. A save from another day is ignored.
 const SAVE_KEY = "brixord-save";
@@ -64,9 +83,14 @@ export function useWordGame() {
   const [msg, setMsg] = useState(null);
   // pieceId -> { sig, kind: "checking" | "bad" } for the letters lying on it now
   const [checks, setChecks] = useState({});
+  const [isSoundOn, setIsSoundOn] = useState(loadSoundOn);
+  const sounds = useRef({}); // name -> Audio, made once in the browser
 
+  const latest = useRef(null); // the state as it is now, for the dictionary callbacks
   const verdicts = useRef(new Map()); // word -> Promise of the dictionary's answer
   const asked = useRef(new Map()); // pieceId -> signature already sent for checking
+
+  latest.current = state;
 
   const lookup = useCallback((word) => {
     if (!verdicts.current.has(word)) {
@@ -78,6 +102,57 @@ export function useWordGame() {
       verdicts.current.set(word, promise);
     }
     return verdicts.current.get(word);
+  }, []);
+
+  useEffect(() => {
+    if (typeof Audio === "undefined") return;
+    for (const [name, src] of Object.entries(SOUNDS)) sounds.current[name] = new Audio(src);
+
+    // iOS only lets a page play sound after a touch, and the piece sounds come
+    // later, after the dictionary answers. So on the first touch every sound is
+    // played once, muted (Safari is already audible when play() resolves).
+    const unlock = () => {
+      for (const audio of Object.values(sounds.current)) {
+        audio.muted = true;
+        const played = audio.play();
+        if (!played) {
+          audio.muted = false;
+          continue;
+        }
+        played.then(() => {
+          audio.pause();
+          audio.currentTime = 0;
+        }).catch(() => {}).finally(() => { audio.muted = false; });
+      }
+    };
+    document.addEventListener("pointerdown", unlock, { once: true });
+    return () => document.removeEventListener("pointerdown", unlock);
+  }, []);
+
+  // Read through a ref so the dictionary callbacks play with the current setting.
+  const soundOn = useRef(isSoundOn);
+  soundOn.current = isSoundOn;
+  const playSound = useCallback((name) => {
+    const audio = sounds.current[name];
+    if (!soundOn.current || !audio) return;
+    try {
+      // a copy, so the same sound can overlap itself
+      const played = audio.cloneNode().play();
+      if (played) played.catch(() => {});
+    } catch {
+      // no sound is no reason to stop the game
+    }
+  }, []);
+
+  const toggleSound = useCallback(() => {
+    setIsSoundOn((on) => {
+      try {
+        localStorage.setItem(SOUND_KEY, on ? "off" : "on");
+      } catch {
+        // not kept, but still switched for now
+      }
+      return !on;
+    });
   }, []);
 
   const begin = useCallback((level, score) => {
@@ -117,15 +192,19 @@ export function useWordGame() {
   }, [phase]);
 
   useEffect(() => {
-    if (phase === "play" && timeLeft === 0 && state) setPhase("over");
-  }, [phase, timeLeft, state]);
+    if (phase === "play" && timeLeft === 0 && state) {
+      setPhase("over");
+      playSound("over");
+    }
+  }, [phase, timeLeft, state, playSound]);
 
   useEffect(() => {
     if (phase === "play" && state && isLevelDone(state)) {
       setBonus(LEVEL_BONUS + timeLeft);
       setPhase("levelDone");
+      playSound("levelDone");
     }
-  }, [phase, state, timeLeft]);
+  }, [phase, state, timeLeft, playSound]);
 
   // Whenever a piece is full, check its words. The piece is finished only if
   // the same letters are still lying there when the answers come back.
@@ -161,13 +240,18 @@ export function useWordGame() {
         if (wrong.length) {
           setChecks((c) => (c[piece.id]?.sig === sig ? { ...c, [piece.id]: { sig, kind: "bad" } } : c));
           setMsg({ text: `${wrong.join(", ")} er ikke i ordboken`, type: "bad" });
+          playSound("bad");
           return;
         }
         setState((s) => (current(s) ? completePiece(s, piece.id) : s));
         setMsg({ text: `${words.join(" + ")}  +${piecePoints(words)} poeng ✓`, type: "ok" });
+        // Only for a piece that really locks; the last one of a board plays the board's sound instead.
+        const s = latest.current;
+        const last = current(s) && s.pieces.every((p) => p.done || p.id === piece.id);
+        if (current(s) && !last) playSound(words.some((w) => w.length >= LONG_WORD) ? "longPiece" : "piece");
       });
     }
-  }, [phase, state, lookup]);
+  }, [phase, state, lookup, playSound]);
 
   const move = useCallback((from, to) => {
     if (phase !== "play") return;
@@ -210,5 +294,7 @@ export function useWordGame() {
     move,
     swap,
     addTime,
+    isSoundOn,
+    toggleSound,
   };
 }

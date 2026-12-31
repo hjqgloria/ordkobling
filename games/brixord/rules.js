@@ -23,7 +23,7 @@ export const PIECE_WEIGHTS = { 2: 3, 3: 5, 4: 5, 5: 4, 6: 3, 7: 2, 8: 2, 9: 1, 1
 // time. Each costs points, and one point more every time it is used on a board.
 export const SWAP_COST = 5;
 export const TIME_COST = 5;
-export const EXTRA_SECONDS = 5;
+export const EXTRA_SECONDS = 20;
 export const LEVEL_BONUS = 50; // plus one point per second left on the clock
 const MIN_VOWEL_SHARE = 0.3;
 
