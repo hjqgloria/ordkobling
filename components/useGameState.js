@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { dailyGrid, scoreWord, validateWord, adj, cellFromPoint, getSVGPoint, osloDateKey } from "./gameLogic";
+import { setUpSounds, playSound as play } from "../src/sound.js";
 
 export function useGameState() {
   const [grid, setGrid] = useState([]);
@@ -31,25 +32,9 @@ export function useGameState() {
   const msgTimer = useRef(null);
   const validationCache = useRef(new Map());
 const pathRef = useRef(path);
-  const hasUnlockedAudio = useRef(false);
 
-  const playSound = useCallback((audioRef) => {
-    if (!isSoundOn || !audioRef.current) return;
-    try {
-      const sound = audioRef.current.cloneNode();
-      sound.currentTime = 0;
-      sound.play().catch((err) => {
-        if (audioRef.current) {
-          audioRef.current.currentTime = 0;
-          audioRef.current.play().catch((e) => console.warn("Audio playback blocked:", e));
-        }
-      });
-    } catch (e) {
-      if (audioRef.current) {
-        audioRef.current.currentTime = 0;
-        audioRef.current.play().catch((err) => console.warn("Audio playback blocked:", err));
-      }
-    }
+  const playSound = useCallback((soundRef) => {
+    if (isSoundOn && soundRef.current) play(soundRef.current);
   }, [isSoundOn]);
 
   useEffect(() => {
@@ -73,12 +58,13 @@ const pathRef = useRef(path);
   }, []);
 
   useEffect(() => {
-    // Initialize Audio objects once when component mounts
-    foundWordSound.current = new Audio('/sounds/word_found.mp3');
-    invalidWordSound.current = new Audio('/sounds/invalid_word.mp3');
-    tadaSound.current = new Audio('/sounds/tada.mp3');
-    bonusSound.current = new Audio('/sounds/bonus_pling.mp3');
-    gameFinishSound.current = new Audio('/sounds/game_finish.mp3');
+    // Each ref holds a sound file; src/sound.js loads them and keeps iOS from muting them.
+    foundWordSound.current = '/sounds/word_found.mp3';
+    invalidWordSound.current = '/sounds/invalid_word.mp3';
+    tadaSound.current = '/sounds/tada.mp3';
+    bonusSound.current = '/sounds/bonus_pling.mp3';
+    gameFinishSound.current = '/sounds/game_finish.mp3';
+    return setUpSounds([foundWordSound, invalidWordSound, tadaSound, bonusSound, gameFinishSound].map(ref => ref.current));
   }, []);
 
   useEffect(() => {
@@ -244,21 +230,6 @@ const pathRef = useRef(path);
     if (phase !== "play") return;
     if (e.cancelable) e.preventDefault();
 
-    // iOS Audio Unlock: Play and immediately pause all sounds on the first user interaction.
-    // This "blesses" the audio objects so they can be played later, even in async callbacks.
-    // Muted, because Safari only resolves play() once the sound is already audible.
-    if (!hasUnlockedAudio.current) {
-      [foundWordSound, invalidWordSound, tadaSound, bonusSound, gameFinishSound].forEach(ref => {
-        const audio = ref.current;
-        if (!audio) return;
-        audio.muted = true;
-        audio.play().then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }).catch(() => {}).finally(() => { audio.muted = false; });
-      });
-      hasUnlockedAudio.current = true;
-    }
 
     const svg = svgRef.current;
     if (!svg) return;

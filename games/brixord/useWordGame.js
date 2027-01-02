@@ -13,6 +13,7 @@ import {
   isLevelDone,
   osloDateKey,
 } from "./rules.js";
+import { setUpSounds, playSound as play } from "../../src/sound.js";
 
 // Ask the dictionary API about one word: true, false, or "unavailable".
 async function validateWord(word) {
@@ -84,7 +85,6 @@ export function useWordGame() {
   // pieceId -> { sig, kind: "checking" | "bad" } for the letters lying on it now
   const [checks, setChecks] = useState({});
   const [isSoundOn, setIsSoundOn] = useState(loadSoundOn);
-  const sounds = useRef({}); // name -> Audio, made once in the browser
 
   const latest = useRef(null); // the state as it is now, for the dictionary callbacks
   const verdicts = useRef(new Map()); // word -> Promise of the dictionary's answer
@@ -104,44 +104,13 @@ export function useWordGame() {
     return verdicts.current.get(word);
   }, []);
 
-  useEffect(() => {
-    if (typeof Audio === "undefined") return;
-    for (const [name, src] of Object.entries(SOUNDS)) sounds.current[name] = new Audio(src);
-
-    // iOS only lets a page play sound after a touch, and the piece sounds come
-    // later, after the dictionary answers. So on the first touch every sound is
-    // played once, muted (Safari is already audible when play() resolves).
-    const unlock = () => {
-      for (const audio of Object.values(sounds.current)) {
-        audio.muted = true;
-        const played = audio.play();
-        if (!played) {
-          audio.muted = false;
-          continue;
-        }
-        played.then(() => {
-          audio.pause();
-          audio.currentTime = 0;
-        }).catch(() => {}).finally(() => { audio.muted = false; });
-      }
-    };
-    document.addEventListener("pointerdown", unlock, { once: true });
-    return () => document.removeEventListener("pointerdown", unlock);
-  }, []);
+  useEffect(() => setUpSounds(Object.values(SOUNDS)), []);
 
   // Read through a ref so the dictionary callbacks play with the current setting.
   const soundOn = useRef(isSoundOn);
   soundOn.current = isSoundOn;
   const playSound = useCallback((name) => {
-    const audio = sounds.current[name];
-    if (!soundOn.current || !audio) return;
-    try {
-      // a copy, so the same sound can overlap itself
-      const played = audio.cloneNode().play();
-      if (played) played.catch(() => {});
-    } catch {
-      // no sound is no reason to stop the game
-    }
+    if (soundOn.current) play(SOUNDS[name]);
   }, []);
 
   const toggleSound = useCallback(() => {
