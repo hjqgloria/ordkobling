@@ -17,8 +17,12 @@ import {
   completePiece,
   swapLetters,
   swapCost,
+  LETTER_WEIGHTS,
+  RARE_LETTER_WEIGHTS,
+  letterWeights,
   timeCost,
   buyTime,
+  timeBuysLeft,
   withLevelRack,
   isLevelDone,
 } from './rules';
@@ -41,15 +45,25 @@ const inHand = (state) =>
 
 describe('levelConfig', () => {
   it('starts on a small 4x4 board and grows one step per level', () => {
-    expect(levelConfig(1)).toEqual({ size: 4, rackSize: 10, seconds: 180, maxPiece: 5 });
+    expect(levelConfig(1)).toEqual({ size: 4, rackSize: 10, seconds: 180, maxPiece: 5, maxTimeBuys: Infinity });
     expect(levelConfig(2)).toMatchObject({ size: 5, rackSize: 10, seconds: 240 });
-    expect(levelConfig(5)).toEqual({ size: 8, rackSize: 10, seconds: 480, maxPiece: 9 });
+    expect(levelConfig(5)).toEqual({ size: 8, rackSize: 10, seconds: 480, maxPiece: 9, maxTimeBuys: Infinity });
   });
 
   it('gives less time after the 8x8 board and fewer letters after the 9x9', () => {
-    expect(levelConfig(6)).toEqual({ size: 9, rackSize: 10, seconds: 420, maxPiece: 9 });
-    expect(levelConfig(7)).toEqual({ size: 10, rackSize: 9, seconds: 360, maxPiece: 8 });
-    expect(levelConfig(20)).toEqual({ size: 10, rackSize: 8, seconds: 240, maxPiece: 7 });
+    expect(levelConfig(6)).toEqual({ size: 9, rackSize: 10, seconds: 420, maxPiece: 9, maxTimeBuys: Infinity });
+    expect(levelConfig(7)).toEqual({ size: 10, rackSize: 9, seconds: 360, maxPiece: 8, maxTimeBuys: Infinity });
+    expect(levelConfig(20)).toEqual({ size: 10, rackSize: 8, seconds: 240, maxPiece: 7, maxTimeBuys: 0 });
+  });
+
+  it('limits buying time from board 9, three fewer times each board', () => {
+    expect(levelConfig(8).maxTimeBuys).toBe(Infinity);
+    expect(levelConfig(9).maxTimeBuys).toBe(15);
+    expect(levelConfig(10).maxTimeBuys).toBe(12);
+    expect(levelConfig(11).maxTimeBuys).toBe(9);
+    expect(levelConfig(13).maxTimeBuys).toBe(3);
+    expect(levelConfig(14).maxTimeBuys).toBe(0);
+    expect(levelConfig(30).maxTimeBuys).toBe(0);
   });
 
   it('always leaves the player a letter more than the biggest piece needs', () => {
@@ -289,5 +303,52 @@ describe('withLevelRack', () => {
   it('leaves a board with the right number of letters alone', () => {
     const state = createLevel('test', 6);
     expect(withLevelRack(state)).toBe(state);
+  });
+});
+
+describe('buyTime from board 9', () => {
+  it('stops when the board\'s buys are used up', () => {
+    let state = { ...createLevel('test', 13), score: 1000 };
+    expect(timeBuysLeft(state)).toBe(3);
+    for (let i = 0; i < 3; i++) state = buyTime(state);
+    expect(timeBuysLeft(state)).toBe(0);
+    expect(buyTime(state)).toBe(state);
+    expect(buyTime({ ...createLevel('test', 14), score: 1000 }).timeBuys).toBe(0);
+  });
+
+  it('has no limit before board 9', () => {
+    expect(timeBuysLeft(createLevel('test', 8))).toBe(Infinity);
+  });
+});
+
+describe('letterWeights', () => {
+  const hard = ['B', 'F', 'J', 'P', 'V', 'Y', 'Æ', 'Ø', 'Å'];
+
+  it('leaves boards 1 to 9 as they were', () => {
+    for (let level = 1; level <= 9; level++) expect(letterWeights(level)).toEqual(LETTER_WEIGHTS);
+  });
+
+  it('deals the hard letters a little more often from board 10', () => {
+    const [w9, w10, w14] = [letterWeights(9), letterWeights(10), letterWeights(14)];
+    for (const ch of hard) {
+      expect(w10[ch]).toBeGreaterThan(w9[ch]);
+      expect(w14[ch]).toBeGreaterThan(w10[ch]);
+    }
+    expect(w14.E).toBe(w9.E);
+    expect(letterWeights(40).B).toBe(LETTER_WEIGHTS.B * 3);
+  });
+
+  it('brings in C, W, X and Z from board 15', () => {
+    for (const ch of Object.keys(RARE_LETTER_WEIGHTS)) {
+      expect(letterWeights(14)[ch]).toBeUndefined();
+      expect(letterWeights(15)[ch]).toBeGreaterThan(0);
+    }
+  });
+
+  it('never deals them before board 15, and does on the later boards', () => {
+    const dealt = (level) => ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h']
+      .flatMap(day => swapLetters(swapLetters(createLevel(day, level))).rack.map(t => t.ch));
+    expect(dealt(14).some(ch => 'CWXZ'.includes(ch))).toBe(false);
+    expect([15, 16, 17, 18, 19, 20].flatMap(dealt).some(ch => 'CWXZ'.includes(ch))).toBe(true);
   });
 });

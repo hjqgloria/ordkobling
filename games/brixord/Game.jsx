@@ -2,7 +2,7 @@ import { useWordGame } from "./useWordGame";
 import PlayArea from "./PlayArea";
 import EndCard from "./EndCard";
 import "./brixord.css";
-import { EXTRA_SECONDS, levelConfig, swapCost, timeCost } from "./rules.js";
+import { EXTRA_SECONDS, RARE_LETTERS_FROM, canBuyTime, levelConfig, swapCost, timeBuysLeft, timeCost } from "./rules.js";
 
 const clock = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 const btnClass = "bg-paper text-ink rounded-full px-7 py-3 text-[15px] font-bold transition-transform active:scale-95 cursor-pointer";
@@ -67,9 +67,12 @@ export default function Game() {
                   <span className="block text-sm">🔀 Bytt bokstaver</span>
                   <span className="block text-[11px] font-normal opacity-80">−{swapCost(state)} poeng</span>
                 </button>
-                <button onClick={game.addTime} disabled={state.score < timeCost(state)} className={timeClass}>
+                <button onClick={game.addTime} disabled={!canBuyTime(state)} className={timeClass}>
                   <span className="block text-sm">⏱ +{EXTRA_SECONDS} sekunder</span>
-                  <span className="block text-[11px] font-normal opacity-80">−{timeCost(state)} poeng</span>
+                  <span className="block text-[11px] font-normal opacity-80">
+                    {timeBuysLeft(state) > 0 ? `−${timeCost(state)} poeng` : "Ingen flere"}
+                    {Number.isFinite(timeBuysLeft(state)) && timeBuysLeft(state) > 0 && ` · ${timeBuysLeft(state)} igjen`}
+                  </span>
                 </button>
               </div>
             </>
@@ -92,6 +95,11 @@ export default function Game() {
               <p className="text-xs text-[#aaa] mb-4">
                 Neste brett er {levelConfig(state.level + 1).size}×{levelConfig(state.level + 1).size} med{" "}
                 {levelConfig(state.level + 1).rackSize} bokstaver og {clock(levelConfig(state.level + 1).seconds)} på klokka.
+                {Number.isFinite(levelConfig(state.level + 1).maxTimeBuys) &&
+                  (levelConfig(state.level + 1).maxTimeBuys > 0
+                    ? ` Du kan kjøpe tid ${levelConfig(state.level + 1).maxTimeBuys} ganger.`
+                    : " Det går ikke lenger å kjøpe tid.")}
+                {state.level + 1 === RARE_LETTERS_FROM && " Nå kommer også C, W, X og Z."}
               </p>
               <button onClick={game.nextLevel} className={btnClass}>Neste brett</button>
             </div>

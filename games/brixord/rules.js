@@ -4,7 +4,7 @@
 
 export const LETTER_SCORES = {
   A:1,B:4,C:10,D:1,E:1,F:4,G:3,H:3,I:1,J:4,K:2,L:1,
-  M:2,N:1,O:2,P:4,R:1,S:1,T:1,U:3,V:4,W:8,Y:5,Z:10,Æ:6,Ø:5,Å:4
+  M:2,N:1,O:2,P:4,R:1,S:1,T:1,U:3,V:4,W:8,X:10,Y:5,Z:10,Æ:6,Ø:5,Å:4
 };
 
 export const VOWELS = "AEIOUYÆØÅ";
@@ -14,6 +14,27 @@ export const LETTER_WEIGHTS = {
   E:154,R:88,N:79,T:77,S:66,A:59,I:58,L:53,D:43,O:42,G:39,K:37,
   M:32,V:24,F:19,U:18,P:18,B:15,H:14,Å:13,Ø:9,J:9,Y:7,Æ:2
 };
+
+// Letters worth this much or more are the hard ones to place. From board 10
+// they come a little more often on every board, up to HARD_MAX_BOOST times as
+// often, and from board 15 the rare letters join them.
+const HARD_SCORE = 4;
+const HARD_BOOST_PER_LEVEL = 0.2;
+const HARD_MAX_BOOST = 3;
+export const RARE_LETTERS_FROM = 15;
+export const RARE_LETTER_WEIGHTS = { C: 6, W: 3, Z: 3, X: 3 };
+
+// How often each letter is dealt on a given board. Boards 1 to 9 use
+// LETTER_WEIGHTS unchanged, so their daily letters stay as they were.
+export function letterWeights(level) {
+  const weights = level >= RARE_LETTERS_FROM ? { ...LETTER_WEIGHTS, ...RARE_LETTER_WEIGHTS } : { ...LETTER_WEIGHTS };
+  const boost = Math.min(1 + HARD_BOOST_PER_LEVEL * Math.max(0, level - 9), HARD_MAX_BOOST);
+  if (boost === 1) return weights;
+  for (const ch of Object.keys(weights)) {
+    if (LETTER_SCORES[ch] >= HARD_SCORE) weights[ch] *= boost;
+  }
+  return weights;
+}
 
 export const MIN_PIECE = 2;
 export const MAX_RUNS = 3; // words per piece, so a piece stays solvable
@@ -32,6 +53,9 @@ const WARMUP_SECONDS = [180, 240, 300, 390, 480];
 
 // The first board is 4x4 and each level adds a row and a column, up to 10x10.
 // From 9x9 on there is also less time, and from 10x10 fewer letters to choose from.
+// Time can be bought as often as the player likes until board 9, which allows
+// TIME_BUYS_FROM_9 buys; every board after it allows three fewer, down to none.
+const TIME_BUYS_FROM_9 = 15;
 export function levelConfig(level) {
   const size = Math.min(4 + (level - 1), 10);
   const past = Math.max(0, level - WARMUP_SECONDS.length); // levels beyond 8x8
@@ -43,6 +67,7 @@ export function levelConfig(level) {
     // The biggest piece always leaves the player one letter to choose with,
     // and on the small boards it is never much more than one row.
     maxPiece: Math.min(rackSize - 1, size + 1),
+    maxTimeBuys: level < 9 ? Infinity : Math.max(0, TIME_BUYS_FROM_9 - 3 * (level - 9)),
   };
 }
 
@@ -214,7 +239,7 @@ function nextRandom(state) {
 }
 
 function drawLetter(state, vowelsOnly = false) {
-  const entries = Object.entries(LETTER_WEIGHTS).filter(([ch]) => !vowelsOnly || VOWELS.includes(ch));
+  const entries = Object.entries(letterWeights(state.level)).filter(([ch]) => !vowelsOnly || VOWELS.includes(ch));
   let roll = nextRandom(state) * entries.reduce((sum, [, w]) => sum + w, 0);
   for (const [ch, weight] of entries) {
     roll -= weight;
@@ -372,6 +397,8 @@ export function completePiece(state, pieceId) {
 // saved before the counters existed has none, which counts as zero.)
 export const swapCost = (state) => SWAP_COST + (state.swaps || 0);
 export const timeCost = (state) => TIME_COST + (state.timeBuys || 0);
+// How many more times time can be bought on this board (Infinity before board 9).
+export const timeBuysLeft = (state) => levelConfig(state.level).maxTimeBuys - (state.timeBuys || 0);
 
 // Throw away every loose letter and deal a fresh set, for a few points.
 export function swapLetters(state) {
@@ -386,10 +413,13 @@ export function swapLetters(state) {
 
 // Pay for EXTRA_SECONDS more on the clock (the clock itself is kept by the
 // caller). Unlike a swap this must be afforded, or a player without points
-// could keep the clock running for ever. Returns the same state when it is not.
+// could keep the clock running for ever, and from board 9 it can only be done
+// a few times. Returns the same state when it is not allowed.
+export const canBuyTime = (state) => state.score >= timeCost(state) && timeBuysLeft(state) > 0;
+
 export function buyTime(state) {
+  if (!canBuyTime(state)) return state;
   const cost = timeCost(state);
-  if (state.score < cost) return state;
   return { ...state, score: state.score - cost, timeBuys: (state.timeBuys || 0) + 1 };
 }
 
